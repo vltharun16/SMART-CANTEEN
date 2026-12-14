@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Smart Canteen</title>
+<style>
+:root{--bg:#f3f7f4;--card:#fff;--ink:#12291f;--green:#14603f;--on:#fff;--tur:#f2b632;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1c16;--card:#182a21;--ink:#e8f2ec;--green:#7fd1a6;--on:#0f1c16;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:16px}h1{color:var(--green);margin-bottom:0}
+section{background:var(--card);border-radius:10px;padding:14px;margin:14px 0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0}
+button,select{font:inherit;padding:6px 14px;border-radius:6px;border:1px solid var(--green)}
+button{background:var(--green);color:var(--on);cursor:pointer}button:disabled{opacity:.4}
+.token{border:3px dashed var(--tur);border-radius:8px;padding:8px 12px;margin:8px 0}
+</style></head><body><main>
+<h1>Smart Canteen</h1><p>Order before your break. Collect without queuing.</p>
+<section><h2>Today’s menu</h2><div id="menu"></div></section>
+<section><h2>Your order</h2><div id="cart"></div>
+<div class="row"><label for="slot">Pickup time</label><select id="slot"></select></div>
+<button id="place">Place order</button> <span id="msg" role="status"></span></section>
+<section><h2>Orders and staff view</h2><div id="orders">No orders yet. Place one above.</div></section>
+<p>Demo only: no real payment, and orders clear when you reload.</p>
+</main>
+<script>
+const items=[["Idli (3)",30],["Masala dosa",50],["Veg meals",70],["Lemon rice",40],["Tea",12]];
+const slots=["10:45","10:50","12:45","12:50","12:55"],LIMIT=3,cart={},orders=[],st=["Received","Preparing","Ready","Collected"];
+const $=id=>document.getElementById(id);
+function draw(){
+ $("menu").innerHTML=items.map(([n,p],i)=>`<div class="row"><span>${n}, ₹${p}</span><button onclick="add(${i},1)" aria-label="Add ${n}">Add</button></div>`).join("");
+ const ids=Object.keys(cart);
+ $("cart").innerHTML=ids.length?ids.map(i=>`<div class="row"><span>${items[i][0]} × ${cart[i]}</span><button onclick="add(${i},-1)">Remove one</button></div>`).join("")+`<b>Total: ₹${ids.reduce((s,i)=>s+items[i][1]*cart[i],0)}</b>`:"Nothing added yet.";
+ const keep=$("slot").value;
+ $("slot").innerHTML=slots.map(s=>{const left=LIMIT-orders.filter(o=>o.slot===s).length;return `<option value="${s}" ${left?"":"disabled"}>${s} (${left} left)</option>`}).join("");
+ if(keep&&orders.filter(o=>o.slot===keep).length<LIMIT)$("slot").value=keep;
+ $("place").disabled=!ids.length||!$("slot").value;
+ if(orders.length)$("orders").innerHTML=orders.map((o,i)=>`<div class="token"><div class="row"><b>Token ${i+1}, ${o.slot}</b><span>${st[o.s]}</span></div><div>${o.text}</div>${o.s<3?`<button onclick="next(${i})">Mark ${st[o.s+1].toLowerCase()}</button>`:""}</div>`).join("");
+}
+function add(i,d){cart[i]=(cart[i]||0)+d;if(cart[i]<1)delete cart[i];$("msg").textContent="";draw()}
+function next(i){orders[i].s++;draw()}
+$("place").onclick=()=>{orders.push({slot:$("slot").value,s:0,text:Object.keys(cart).map(i=>items[i][0]+" × "+cart[i]).join(", ")});for(const k in cart)delete cart[k];$("msg").textContent="Order placed. Your token is "+orders.length+".";draw()};
+draw();
+</script></body></html>
